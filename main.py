@@ -86,14 +86,18 @@ def init_pair(args, email):  # type: (argparse.Namespace, str) -> Tuple[Dict[str
     conditionals += args.pair_conds or []
     conditionals.append(args.transfer)
 
-    if not args.no_prob1:
+    if 'giella1' in conditionals or 'giella2' in conditionals:
+        conditionals.append('giella')
+
+    # Giella already supplies its own morphological and syntactic taggers.
+    if not args.no_prob1 and 'giella1' not in conditionals:
         conditionals.append('prob1')
-    if not args.no_prob2:
+    if not args.no_prob2 and 'giella2' not in conditionals:
         conditionals.append('prob2')
 
-    if not args.no_rlx1:
+    if not args.no_rlx1 and 'giella1' not in conditionals:
         conditionals.append('rlx1')
-    if not args.no_rlx2:
+    if not args.no_rlx2 and 'giella2' not in conditionals:
         conditionals.append('rlx2')
 
     if not args.no_pgen1:
