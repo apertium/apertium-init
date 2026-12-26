@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 
+import argparse
 import importlib
 import os
 import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 apertium_init = importlib.import_module('apertium-init')
 
@@ -100,6 +103,24 @@ class TestInvalidModule(unittest.TestCase):
         with self.assertRaises(SystemExit):
             apertium_init.main(['eng'])
         shutil.rmtree(path)
+
+
+class TestGiellaPair(unittest.TestCase):
+    def test_tagger_inputs(self):
+        for common, left, right in [('giella', 'lt', 'lt'), ('lt', 'giella', 'lt'), ('lt', 'lt', 'giella'), ('lt', 'lt', 'lt')]:
+            with self.subTest(analysers=(common, left, right)), tempfile.TemporaryDirectory() as folder:
+                args = argparse.Namespace(name='lut-slh', analyser=common, analyser1=left, analyser2=right,
+                                          pair_conds=[], transfer='chunk', no_prob1=False, no_prob2=False,
+                                          no_rlx1=False, no_rlx2=False, no_pgen1=False, no_pgen2=False)
+                apertium_init.make_all_replacements(folder, *apertium_init.init_pair(args, ''))
+                modes = (Path(folder) / 'modes.xml').read_text(encoding='utf-8')
+                self.assertEqual((Path(folder) / 'gt2apertium.cg3r').exists(), 'giella' in (common, left, right))
+                for pair, analyser in [('lut-slh', left), ('slh-lut', right)]:
+                    giella = 'giella' in (common, analyser)
+                    self.assertEqual(pair + '.mor.rlx.bin' in modes, giella)
+                    self.assertEqual(pair + '.syn.rlx.bin' in modes, giella)
+                    self.assertEqual(pair + '.rlx.bin' in modes, not giella)
+                    self.assertEqual(pair + '.prob' in modes, not giella)
 
 
 class TestInvalidPair(unittest.TestCase):
