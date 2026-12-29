@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from xml.etree import ElementTree
 
 apertium_init = importlib.import_module('apertium-init')
 
@@ -121,6 +122,22 @@ class TestGiellaPair(unittest.TestCase):
                     self.assertEqual(pair + '.syn.rlx.bin' in modes, giella)
                     self.assertEqual(pair + '.rlx.bin' in modes, not giella)
                     self.assertEqual(pair + '.prob' in modes, not giella)
+
+
+class TestPairChunkingTemplates(unittest.TestCase):
+    def test_chunk_case_variables_are_defined_in_both_directions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            args = argparse.Namespace(name='eng-cat', analyser='lt', analyser1='lt', analyser2='lt',
+                                      pair_conds=[], transfer='chunk', no_prob1=False, no_prob2=False,
+                                      no_rlx1=False, no_rlx2=False, no_pgen1=False, no_pgen2=False)
+            apertium_init.make_all_replacements(folder, *apertium_init.init_pair(args, ''))
+            for direction in ('eng-cat', 'cat-eng'):
+                with self.subTest(direction=direction):
+                    path = Path(folder) / ('apertium-eng-cat.' + direction + '.t1x')
+                    root = ElementTree.parse(path).getroot()
+                    variables = {var.attrib['n'] for var in root.findall('./section-def-vars/def-var')}
+                    for chunk in root.findall('.//chunk[@case]'):
+                        self.assertIn(chunk.attrib['case'], variables)
 
 
 class TestInvalidPair(unittest.TestCase):
