@@ -35,7 +35,7 @@
       </pattern>
       <action>
         <out>
-          <chunk name="sent" case="caseFirstWord">
+          <chunk name="sent">
             <tags>
               <tag><lit-tag v="SENT"/></tag>
             </tags>
